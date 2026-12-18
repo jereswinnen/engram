@@ -61,7 +61,9 @@ export async function DELETE(
     // Delete storage first so a transient R2 failure leaves the database row
     // available for a safe retry. R2 object deletion is idempotent.
     const storage = getStorage()
-    for (const screen of await listRecordingScreens(recording.id)) {
+    // No screens are known where their table is not there yet.
+    const screens = await listRecordingScreens(recording.id).catch(() => [])
+    for (const screen of screens) {
       await storage.delete(screen.storageKey)
     }
     await storage.delete(recording.storageKey)

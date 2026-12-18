@@ -326,6 +326,33 @@ export const recordings = pgTable(
   ]
 )
 
+// Pictures of what was shared on screen during a recording, made on the
+// device and uploaded next to the audio. `text` is what could be read in it.
+export const recordingScreens = pgTable(
+  "recording_screens",
+  {
+    id: uuid("id").primaryKey(),
+    recordingId: uuid("recording_id")
+      .notNull()
+      .references(() => recordings.id, { onDelete: "cascade" }),
+    offsetSeconds: doublePrecision("offset_seconds").notNull(),
+    storageKey: text("storage_key").notNull(),
+    contentType: text("content_type").notNull(),
+    byteCount: integer("byte_count").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    text: text("text").notNull().default(""),
+    uploadedAt: timestamp("uploaded_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("recording_screens_recording_offset_idx").on(
+      t.recordingId,
+      t.offsetSeconds
+    ),
+  ]
+)
+
 export const transcriptions = pgTable(
   "transcriptions",
   {
@@ -725,7 +752,18 @@ export const recordingRelations = relations(recordings, ({ one, many }) => ({
   transcriptEmbeddings: many(transcriptEmbeddings),
   aiEnhancements: many(aiEnhancements),
   recordingSpeakers: many(recordingSpeakers),
+  screens: many(recordingScreens),
 }))
+
+export const recordingScreenRelations = relations(
+  recordingScreens,
+  ({ one }) => ({
+    recording: one(recordings, {
+      fields: [recordingScreens.recordingId],
+      references: [recordings.id],
+    }),
+  })
+)
 
 export const transcriptEmbeddingRelations = relations(
   transcriptEmbeddings,

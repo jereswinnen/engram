@@ -24,11 +24,18 @@ export function nameForLabel(label: string, map: Record<string, string>): string
   return map[label] ?? formatLabel(label);
 }
 
+export function buildNamedTranscriptLines(
+  segments: { start: number; text: string; speaker?: string | null }[],
+  map: Record<string, string>,
+): string[] {
+  return segments.map(
+    (s) => `[${mmss(s.start)}] ${nameForLabel(s.speaker ?? "Speaker ?", map)}: ${s.text}`,
+  );
+}
+
 export function buildNamedTranscript(
   segments: { start: number; text: string; speaker?: string | null }[],
   map: Record<string, string>,
 ): string {
-  return segments
-    .map((s) => `[${mmss(s.start)}] ${nameForLabel(s.speaker ?? "Speaker ?", map)}: ${s.text}`)
-    .join("\n");
+  return buildNamedTranscriptLines(segments, map).join("\n");
 }

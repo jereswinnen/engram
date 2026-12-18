@@ -153,6 +153,7 @@ export async function requireActiveOAuthConnection(input: {
 function connectionLabel(clientId: string): string {
   if (clientId === "engram-macos") return "Engram for macOS"
   if (clientId === "engram-ios") return "Engram for iOS"
+  if (clientId === "tomo-macos") return "Tomo for macOS"
   return `OAuth client ${clientId.slice(0, 12)}`
 }
 

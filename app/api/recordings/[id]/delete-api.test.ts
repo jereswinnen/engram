@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   deleteWhere: vi.fn(),
   findRecording: vi.fn(),
   getSession: vi.fn(),
+  listScreens: vi.fn(),
 }))
 
 vi.mock("@/auth", () => ({
@@ -25,6 +26,10 @@ vi.mock("@/db", () => ({
 
 vi.mock("@/lib/storage", () => ({
   getStorage: () => ({ delete: mocks.deleteObject }),
+}))
+
+vi.mock("@/lib/screens/store", () => ({
+  listRecordingScreens: mocks.listScreens,
 }))
 
 import { DELETE, GET } from "./route"
@@ -56,6 +61,7 @@ beforeEach(() => {
     status: "done",
   })
   mocks.deleteObject.mockResolvedValue(undefined)
+  mocks.listScreens.mockResolvedValue([])
   mocks.deleteWhere.mockResolvedValue(undefined)
 })
 
@@ -162,6 +168,23 @@ describe("DELETE /api/recordings/[id]", () => {
     expect(await response.json()).toEqual({ ok: true })
     expect(mocks.deleteObject).toHaveBeenCalledWith("audio/recording-1.m4a")
     expect(calls).toEqual(["storage", "database"])
+  })
+
+  it("deletes the pictures of shared screens along with the audio", async () => {
+    mocks.listScreens.mockResolvedValue([
+      { storageKey: "screens/recording-1/a.jpg" },
+      { storageKey: "screens/recording-1/b.jpg" },
+    ])
+    const { request: req, context } = request()
+
+    const response = await DELETE(req, context)
+
+    expect(response.status).toBe(200)
+    expect(mocks.deleteObject.mock.calls.map(([key]) => key)).toEqual([
+      "screens/recording-1/a.jpg",
+      "screens/recording-1/b.jpg",
+      "audio/recording-1.m4a",
+    ])
   })
 
   it("preserves the database row when storage deletion fails", async () => {

@@ -53,6 +53,9 @@ vi.mock("@/lib/transcription/scribe", () => ({
     segments: [],
   })),
 }))
+const screens = vi.hoisted(() => ({ list: vi.fn(async () => [] as { offsetSeconds: number; text: string }[]) }))
+vi.mock("@/lib/screens/store", () => ({ listRecordingScreens: screens.list }))
+
 vi.mock("@/lib/ai/enhance", () => ({
   enhanceTranscript: vi.fn(async () => ({
     title: "T",
@@ -109,6 +112,41 @@ describe("runTranscription", () => {
 })
 
 describe("runEnhancement", () => {
+  it("gives the notes what was on the shared screen", async () => {
+    screens.list.mockResolvedValue([{ offsetSeconds: 65, text: "Import of contacts" }])
+    const enhance = await import("@/lib/ai/enhance")
+    const { runEnhancement } = await import("./pipeline")
+    await runEnhancement("user-a", "r1")
+    expect(vi.mocked(enhance.enhanceTranscript)).toHaveBeenLastCalledWith(
+      "[1:05] [Screen] Import of contacts",
+      expect.objectContaining({ hasScreens: true })
+    )
+    screens.list.mockResolvedValue([])
+  })
+
+  it("writes the notes once more when screens arrived meanwhile, and only once", async () => {
+    screens.list
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([{ offsetSeconds: 65, text: "Import of contacts" }])
+    const enhance = await import("@/lib/ai/enhance")
+    vi.mocked(enhance.enhanceTranscript).mockClear()
+    const { runEnhancement } = await import("./pipeline")
+    await runEnhancement("user-a", "r1")
+    expect(vi.mocked(enhance.enhanceTranscript)).toHaveBeenCalledTimes(2)
+    expect(updates.at(-1)?.status).toBe("done")
+    screens.list.mockReset()
+    screens.list.mockResolvedValue([])
+  })
+
+  it("still makes notes when the screens can't be read", async () => {
+    screens.list.mockRejectedValue(new Error("no such table"))
+    const { runEnhancement } = await import("./pipeline")
+    await runEnhancement("user-a", "r1")
+    expect(updates.at(-1)?.status).toBe("done")
+    screens.list.mockReset()
+    screens.list.mockResolvedValue([])
+  })
+
   it("sets enhancing then done", async () => {
     const { runEnhancement } = await import("./pipeline")
     await runEnhancement("user-a", "r1")

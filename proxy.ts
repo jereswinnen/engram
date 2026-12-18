@@ -24,7 +24,8 @@ export function proxy(request: NextRequest) {
     pathname === "/api/recordings" ||
     pathname === "/api/recordings/initiate" ||
     /^\/api\/recordings\/[^/]+$/.test(pathname) ||
-    /^\/api\/recordings\/[^/]+\/complete$/.test(pathname)
+    /^\/api\/recordings\/[^/]+\/complete$/.test(pathname) ||
+    /^\/api\/recordings\/[^/]+\/screens(\/complete)?$/.test(pathname)
   ) {
     return NextResponse.next()
   }

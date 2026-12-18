@@ -17,6 +17,10 @@ export interface Storage {
   delete(key: string): Promise<void>
 }
 
+export function buildScreenKey(recordingId: string, screenId: string): string {
+  return `screens/${recordingId}/${screenId}.jpg`
+}
+
 export function buildAudioKey(recordingId: string, filename: string): string {
   const ext = filename.includes(".") ? filename.split(".").pop() : "bin"
   return `audio/${recordingId}.${ext}`

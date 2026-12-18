@@ -4,7 +4,9 @@ import { recordings, transcriptions, aiEnhancements } from "@/db/schema"
 import { getStorage } from "@/lib/storage"
 import { transcribeWithScribe } from "@/lib/transcription/scribe"
 import { enhanceTranscript } from "@/lib/ai/enhance"
-import { buildNamedTranscript } from "@/lib/transcript/speaker-names"
+import { buildNamedTranscriptLines } from "@/lib/transcript/speaker-names"
+import { listRecordingScreens } from "@/lib/screens/store"
+import { mergeScreensIntoTranscript } from "@/lib/screens/transcript"
 import { config } from "@/lib/config"
 import { getGlossary } from "@/lib/glossary/store"
 import {
@@ -75,8 +77,10 @@ export async function runTranscription(
 
 export async function runEnhancement(
   ownerId: string,
-  id: string
+  id: string,
+  attempt = 0
 ): Promise<void> {
+  let screenCount = 0
   try {
     const rec = await getOwnedRecording(ownerId, id)
     if (!rec) throw new Error(`recording ${id} not found`)
@@ -88,9 +92,17 @@ export async function runEnhancement(
     if (!t) throw new Error(`transcription for ${id} not found`)
     const glossary = await getGlossary(ownerId).catch(() => [])
     const map = await getRecordingSpeakerMap(ownerId, id).catch(() => ({}))
-    const transcript = buildNamedTranscript(t.segments, map)
+    // Screens are an extra: notes are made without them when they can't be read.
+    const screens = await listRecordingScreens(id).catch(() => [])
+    screenCount = screens.length
+    const transcript = mergeScreensIntoTranscript(
+      t.segments,
+      buildNamedTranscriptLines(t.segments, map),
+      screens
+    )
     const e = await enhanceTranscript(transcript, {
       glossaryBlock: glossaryPromptBlock(glossary),
+      hasScreens: screens.some((s) => s.text.trim().length > 0),
     })
     await db.delete(aiEnhancements).where(eq(aiEnhancements.recordingId, id))
     await db.insert(aiEnhancements).values({
@@ -108,6 +120,11 @@ export async function runEnhancement(
     await applyGeneratedRecordingTitle(ownerId, id, e.title)
     await setStatus(ownerId, id, "done")
     await runTranscriptEmbedding(ownerId, id)
+    // Screens that arrived while the notes were being written: once more.
+    const now = await listRecordingScreens(id).catch(() => [])
+    if (now.length > screenCount && attempt === 0) {
+      await runEnhancement(ownerId, id, 1)
+    }
   } catch (err) {
     try {
       await setStatus(

@@ -20,4 +20,12 @@ describe("enhanceTranscript", () => {
     expect(captured.system).toContain("GLOSSARY-XYZ");
     expect(captured.prompt).toContain("[0:05] Speaker 1: hi");
   });
+  it("explains screen lines only when there are any", async () => {
+    const { enhanceTranscript } = await import("./enhance");
+    await enhanceTranscript("[0:05] Speaker 1: hi");
+    expect(captured.system).not.toContain("[Screen]");
+    await enhanceTranscript("[0:05] Speaker 1: hi\n[0:09] [Screen] Dashboard", { hasScreens: true });
+    expect(captured.system).toContain("[Screen]");
+    expect(captured.system).toMatch(/never attribute them to a speaker/);
+  });
 });

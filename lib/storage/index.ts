@@ -6,5 +6,5 @@ export function getStorage(): Storage {
   if (!_storage) _storage = createR2Storage();
   return _storage;
 }
-export { buildAudioKey } from "./types";
+export { buildAudioKey, buildScreenKey } from "./types";
 export type { Storage } from "./types";

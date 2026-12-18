@@ -9,6 +9,7 @@ import {
   recordingBelongsToConnection,
 } from "@/lib/recordings/store"
 import { getStorage } from "@/lib/storage"
+import { listRecordingScreens } from "@/lib/screens/store"
 
 export async function GET(
   request: NextRequest,
@@ -59,7 +60,11 @@ export async function DELETE(
   try {
     // Delete storage first so a transient R2 failure leaves the database row
     // available for a safe retry. R2 object deletion is idempotent.
-    await getStorage().delete(recording.storageKey)
+    const storage = getStorage()
+    for (const screen of await listRecordingScreens(recording.id)) {
+      await storage.delete(screen.storageKey)
+    }
+    await storage.delete(recording.storageKey)
     await db.delete(recordings).where(ownedRecordingWhere(principal.userId, id))
     return NextResponse.json({ ok: true })
   } catch (error) {

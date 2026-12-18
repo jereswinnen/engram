@@ -33,6 +33,22 @@ describe("proxy bearer-auth route bypasses", () => {
     expect(response.headers.get("location")).toBeNull()
   })
 
+  it("allows screens of a recording to perform their own authorization", () => {
+    const id = "386f626f-7d01-4baa-9954-edce960031e6"
+    for (const path of [
+      `/api/recordings/${id}/screens`,
+      `/api/recordings/${id}/screens/complete`,
+      "/api/recordings/match?from=a&until=b",
+    ]) {
+      const response = proxy(request(path, path.includes("match") ? "GET" : "POST"))
+      expect(response.headers.get("x-middleware-next")).toBe("1")
+      expect(response.headers.get("location")).toBeNull()
+    }
+    expect(
+      proxy(request(`/api/recordings/${id}/screens/other`)).headers.get("location")
+    ).toContain("/login")
+  })
+
   it("keeps nested browser-only recording actions protected", () => {
     const response = proxy(
       request(

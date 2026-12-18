@@ -38,6 +38,7 @@ describe("proxy bearer-auth route bypasses", () => {
     for (const path of [
       `/api/recordings/${id}/screens`,
       `/api/recordings/${id}/screens/complete`,
+      `/api/recordings/${id}/screens/0b0e7c1e-58f0-4c53-9d1c-2f6f3a1d2b11`,
       "/api/recordings/match?from=a&until=b",
     ]) {
       const response = proxy(request(path, path.includes("match") ? "GET" : "POST"))
@@ -45,7 +46,9 @@ describe("proxy bearer-auth route bypasses", () => {
       expect(response.headers.get("location")).toBeNull()
     }
     expect(
-      proxy(request(`/api/recordings/${id}/screens/other`)).headers.get("location")
+      proxy(request(`/api/recordings/${id}/screens/complete/more`)).headers.get(
+        "location"
+      )
     ).toContain("/login")
   })
 

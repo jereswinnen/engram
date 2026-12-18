@@ -8,6 +8,7 @@ import {
   RiCheckboxCircleLine,
   RiArrowDownSLine,
   RiFileTextLine,
+  RiImageLine,
   RiListCheck,
   RiListUnordered,
   RiMicLine,
@@ -23,6 +24,8 @@ import { ExportButtons } from "./export-buttons"
 import { DeleteRecordingButton } from "./delete-recording-button"
 import { getRecordingSpeakerMap, listSpeakers } from "@/lib/speakers/store"
 import { getOwnedRecordingBundle } from "@/lib/recordings/store"
+import { listUploadedScreens } from "@/lib/screens/store"
+import { SharedScreens } from "./shared-screens"
 
 function SummarySection({
   title,
@@ -75,6 +78,7 @@ export default async function RecordingPage({
 
   if (!bundle) notFound()
   const { recording, transcription, enhancement } = bundle
+  const screens = await listUploadedScreens(recording.id).catch(() => [])
   const isDone = recording.status === "done"
   const isError = recording.status === "error"
 
@@ -243,6 +247,15 @@ export default async function RecordingPage({
                           </li>
                         ))}
                       </ul>
+                    </SummarySection>
+                  )}
+
+                  {screens.length > 0 && (
+                    <SummarySection
+                      title={`Shared screens (${screens.length})`}
+                      icon={RiImageLine}
+                    >
+                      <SharedScreens recordingId={id} screens={screens} />
                     </SummarySection>
                   )}
                 </div>

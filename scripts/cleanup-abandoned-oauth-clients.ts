@@ -6,7 +6,10 @@ import {
   oauthConsent,
   oauthRefreshToken,
 } from "@/db/schema"
-import { ENGRAM_MAC_CLIENT_ID } from "@/lib/auth/oauth-config"
+import {
+  ENGRAM_MAC_CLIENT_ID,
+  TOMO_MAC_CLIENT_ID,
+} from "@/lib/auth/oauth-config"
 
 const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000)
 const removed = await db
@@ -15,6 +18,7 @@ const removed = await db
     and(
       isNull(oauthClient.userId),
       ne(oauthClient.clientId, ENGRAM_MAC_CLIENT_ID),
+      ne(oauthClient.clientId, TOMO_MAC_CLIENT_ID),
       lt(oauthClient.createdAt, cutoff),
       notExists(
         db

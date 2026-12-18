@@ -37,6 +37,7 @@ vi.mock("@/db", () => {
 
 import {
   MAC_CLIENT_REGISTRATION,
+  TOMO_CLIENT_REGISTRATION,
   provisionOAuthClients,
 } from "./register-oauth-clients"
 
@@ -47,9 +48,12 @@ describe("Mac OAuth client provisioning", () => {
     state.updated = []
   })
 
-  it("creates the fixed public PKCE client without a secret", async () => {
-    await expect(provisionOAuthClients()).resolves.toBe("created")
-    expect(state.inserted).toHaveLength(1)
+  it("creates the fixed public PKCE clients without a secret", async () => {
+    await expect(provisionOAuthClients()).resolves.toEqual({
+      "engram-macos": "created",
+      "tomo-macos": "created",
+    })
+    expect(state.inserted).toHaveLength(2)
     expect(state.inserted[0]).toMatchObject({
       ...MAC_CLIENT_REGISTRATION,
       clientId: "engram-macos",
@@ -57,15 +61,28 @@ describe("Mac OAuth client provisioning", () => {
       public: true,
       requirePKCE: true,
     })
-    expect(state.inserted[0]).not.toHaveProperty("clientSecret")
+    expect(state.inserted[1]).toMatchObject({
+      ...TOMO_CLIENT_REGISTRATION,
+      clientId: "tomo-macos",
+      redirectUris: ["be.jeremys.tomo://oauth/callback"],
+      tokenEndpointAuthMethod: "none",
+      public: true,
+      requirePKCE: true,
+    })
+    for (const inserted of state.inserted) {
+      expect(inserted).not.toHaveProperty("clientSecret")
+    }
   })
 
-  it("updates the same row on repeat and refuses a confidential collision", async () => {
+  it("updates the same rows on repeat and refuses a confidential collision", async () => {
     state.existing = { id: "stable-row-id", clientSecret: null }
-    await expect(provisionOAuthClients()).resolves.toBe("updated")
-    await expect(provisionOAuthClients()).resolves.toBe("updated")
+    await expect(provisionOAuthClients()).resolves.toEqual({
+      "engram-macos": "updated",
+      "tomo-macos": "updated",
+    })
+    await provisionOAuthClients()
     expect(state.inserted).toHaveLength(0)
-    expect(state.updated).toHaveLength(2)
+    expect(state.updated).toHaveLength(4)
 
     state.existing = { id: "stable-row-id", clientSecret: "secret" }
     await expect(provisionOAuthClients()).rejects.toThrow(

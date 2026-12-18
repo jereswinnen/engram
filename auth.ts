@@ -7,6 +7,7 @@ import { db } from "@/db"
 import * as schema from "@/db/schema"
 import {
   ENGRAM_MAC_CLIENT_ID,
+  TOMO_MAC_CLIENT_ID,
   ENGRAM_MCP_SCOPES,
   ENGRAM_OAUTH_SCOPES,
   oauthUrls,
@@ -76,7 +77,7 @@ export const auth = betterAuth({
       refreshTokenExpiresIn: 30 * 24 * 60 * 60,
       codeExpiresIn: 10 * 60,
       grantTypes: ["authorization_code", "refresh_token"],
-      cachedTrustedClients: new Set([ENGRAM_MAC_CLIENT_ID]),
+      cachedTrustedClients: new Set([ENGRAM_MAC_CLIENT_ID, TOMO_MAC_CLIENT_ID]),
       allowDynamicClientRegistration: true,
       allowUnauthenticatedClientRegistration: true,
       clientRegistrationDefaultScopes: [...ENGRAM_MCP_SCOPES],

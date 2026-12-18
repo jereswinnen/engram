@@ -4,6 +4,10 @@ export const ENGRAM_MAC_CLIENT_ID = "engram-macos"
 export const ENGRAM_IOS_CLIENT_ID = "engram-ios"
 export const ENGRAM_MAC_REDIRECT_URI =
   "jeremys.engram.recorder://oauth/callback"
+// Tomo, the assistant on the Mac that keeps what is shared on screen in a
+// call and shows a meeting's notes.
+export const TOMO_MAC_CLIENT_ID = "tomo-macos"
+export const TOMO_MAC_REDIRECT_URI = "be.jeremys.tomo://oauth/callback"
 
 export const ENGRAM_OAUTH_SCOPES = [
   "recordings:write",
@@ -17,6 +21,14 @@ export const ENGRAM_OAUTH_SCOPES = [
 export const ENGRAM_MAC_SCOPES = [
   "recordings:write",
   "recordings:delete-own",
+  "offline_access",
+] as const
+
+export const TOMO_MAC_SCOPES = [
+  "recordings:write",
+  "recordings:delete-own",
+  "recordings:read",
+  "transcripts:read",
   "offline_access",
 ] as const
 
@@ -60,6 +72,12 @@ export function oauthGrantMatchesClient(input: {
     return (
       input.resource === urls.apiResource &&
       isScopeSubset(input.scopes, ENGRAM_MAC_SCOPES)
+    )
+  }
+  if (input.clientId === TOMO_MAC_CLIENT_ID) {
+    return (
+      input.resource === urls.apiResource &&
+      isScopeSubset(input.scopes, TOMO_MAC_SCOPES)
     )
   }
   if (input.clientId === ENGRAM_IOS_CLIENT_ID) {

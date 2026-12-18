@@ -12,7 +12,8 @@ import {
 type Connection = OAuthConnectionItem & { revokedAt: string | null }
 
 function AppIcon({ clientId }: { clientId: string | null }) {
-  if (clientId === "engram-macos") return <RiMacLine className="size-4" />
+  if (clientId === "engram-macos" || clientId === "tomo-macos")
+    return <RiMacLine className="size-4" />
   if (clientId === "engram-ios") return <RiSmartphoneLine className="size-4" />
   return <RiAppsLine className="size-4" />
 }
